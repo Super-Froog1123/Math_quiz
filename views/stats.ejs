@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Required meta tags -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Favicon icon-->
+  <link rel="shortcut icon" type="image/x-icon" href="/assets2/images/favicon/favicon.ico" />
+
+  <!-- darkmode js -->
+  <script src="/assets2/js/vendors/darkMode.js"></script>
+
+  <!-- Libs CSS -->
+  <link href="/assets2/fonts/feather/feather.css" rel="stylesheet" />
+  <link href="/assets2/libs/bootstrap-icons/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/assets2/libs/simplebar/dist/simplebar.min.css" rel="stylesheet" />
+
+  <!-- Theme CSS -->
+  <link rel="stylesheet" href="/assets2/css/theme.min.css">
+
+  <link rel="canonical" href="https://geeksui.codescandy.com/geeks/pages/instructor-quiz-details.html" />
+
+  <!-- 新加的 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+
+  <title>Instructor Quiz Stats</title>
+</head>
+
+<body style="background-color: #f1f5f9 !important;">
+  <!-- Page Content -->
+  <nav class="navbar navbar-expand-lg fixed-top" style="padding-left:20px !important; padding-right:20px !important;">
+    <div class="container-fluid px-0">
+      <a class="navbar-brand" href="/" style="margin-left: 50px;"><img src="/assets2/images/brand/logo/logo.svg"
+          alt="Geeks" /></a>
+    </div>
+  </nav>
+
+
+  <div class="db-content" style="margin-left: 0px!important;">
+    <div class="container mb-4">
+      <div class="row mb-5">
+        <div class="col-12">
+          <div class="d-flex flex-row align-items-center justify-content-between">
+            <h3 class="mb-0">stats</h3>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <!-- card -->
+          <div class="card mb-4">
+            <!-- 图表替换处 -->
+            <div class="table-container">
+              <h3>All Attempts</h3>
+              <div class="table-responsive">
+                <table class="table table-striped">
+                  <thead>
+                    <tr>
+                      <th>Attempt ID</th>
+                      <th>Student ID</th> <!-- Add Student ID column -->
+                      <th>Timestamp</th>
+                      <th>Score</th>
+                      <th class="hide-on-mobile">Correct Answers</th>
+                      <th class="hide-on-mobile">Incorrect Answers</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% attempts.forEach(attempt => { %>
+                    <tr>
+                      <td><%= attempt.id.split('_')[1] %></td>
+                      <td><%= attempt.studentId || 'N/A' %></td> <!-- Display Student ID -->
+                      <td><%= new Date(attempt.timestamp).toLocaleString() %></td>
+                      <td><%= attempt.score %>/10</td>
+                      <td class="hide-on-mobile"><%= attempt.feedback.filter(fb => fb.isCorrect).length %></td>
+                      <td class="hide-on-mobile"><%= attempt.feedback.filter(fb => !fb.isCorrect).length %></td>
+                    </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <br><br><br>
+      <!-- 第一个图表 -->
+      <!-- The Percentage of the Accuracy Rate for Each Question -->
+      <h3 style="color: rgb(20, 20, 49); text-align: center;">The Percentage of the Accuracy Rate for Each Question (%)</h3>
+      <div id="chartdiv"></div>
+
+      <style>
+        #chartdiv {
+          width: 100%;
+          height: 500px;
+        }
+      </style>
+
+
+      <!-- Resources -->
+      <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+      <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+      <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+      <!-- data -->
+      <!-- import all data -->
+      <script>
+        const attempts = <%-JSON.stringify(attempts)%>;
+        console.log(attempts);
+        var acc = [];
+        const correctPerQuestion = attempts.reduce((acc, attempt) => {
+          attempt.feedback.forEach((fb, i) => {
+            if (!acc[i]) {
+              acc[i] = {
+                correct: 0,
+                total: 0
+              };
+            }
+            acc[i].total += 1;
+            if (fb.isCorrect) {
+              acc[i].correct += 1;
+            }
+          });
+          return acc;
+        }, []);
+        console.log("Current accumulator:", JSON.stringify(acc, null, 2));
+
+        const correctPercentages = correctPerQuestion.map((q, i) => ({
+          question: `Q${i + 1}`,
+          percentage: q.total > 0 ? (q.correct / q.total) * 100 : 0
+        }));
+
+        // alert(JSON.stringify(correctPercentages));
+      </script>
+
+      <!-- Chart code -->
+      <script>
+        // Create root and chart
+        var root = am5.Root.new("chartdiv");
+        var chart = root.container.children.push(
+          am5xy.XYChart.new(root, {
+            panY: false,
+            layout: root.verticalLayout
+          })
+        );
+
+        // Define data
+        var data = correctPercentages;
+
+        // Craete Y-axis
+        var yAxis = chart.yAxes.push(
+          am5xy.ValueAxis.new(root, {
+            renderer: am5xy.AxisRendererY.new(root, {})
+          })
+        );
+
+        // Create X-Axis
+        var xAxis = chart.xAxes.push(
+          am5xy.CategoryAxis.new(root, {
+            renderer: am5xy.AxisRendererX.new(root, {}),
+            categoryField: "question"
+          })
+        );
+        xAxis.data.setAll(data);
+
+        var series1 = chart.series.push(
+          am5xy.ColumnSeries.new(root, {
+
+            xAxis: xAxis,
+            yAxis: yAxis,
+            valueYField: "percentage",
+            categoryXField: "question"
+          })
+        );
+        series1.data.setAll(data);
+
+        // Add cursor
+        chart.set("cursor", am5xy.XYCursor.new(root, {}));
+      </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <br><br><br>
+      <!-- 第二个图表 -->
+      <!-- Average score per students -->
+      <h3 style="text-align: center; color:rgb(20, 20, 49)">Average Score per Student</h3>
+      <div id="chartdiv2"></div>
+
+      <!-- Styles -->
+      <style>
+        #chartdiv2 {
+          width: 100%;
+          height: 600px;
+        }
+      </style>
+
+      <!-- data -->
+      <script>
+        const scoresByStudent = attempts.reduce((acc, attempt) => {
+          const studentId = attempt.studentId || 'Unknown';
+          if (!acc[studentId]) {
+            acc[studentId] = {
+              totalScore: 0,
+              count: 0
+            };
+          }
+          acc[studentId].totalScore += attempt.score;
+          acc[studentId].count += 1;
+          return acc;
+        }, {});
+
+        const averageScores = Object.keys(scoresByStudent).map(studentId => ({
+          studentId,
+          average: scoresByStudent[studentId].totalScore / scoresByStudent[studentId].count
+        }));
+
+        var data = averageScores;
+      </script>
+
+      <!-- chartcode -->
+      <script>
+        am5.ready(function () {
+
+          // Create root element
+          // https://www.amcharts.com/docs/v5/getting-started/#Root_element
+          var root = am5.Root.new("chartdiv2");
+
+          // Set themes
+          // https://www.amcharts.com/docs/v5/concepts/themes/
+          root.setThemes([
+            am5themes_Animated.new(root)
+          ]);
+
+
+
+          // Create chart
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/
+          var chart = root.container.children.push(
+            am5xy.XYChart.new(root, {
+              panX: false,
+              panY: false,
+              paddingLeft: 0,
+              paddingRight: 30,
+              wheelX: "none",
+              wheelY: "none"
+            })
+          );
+
+          // Create axes
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/axes/
+
+          var yRenderer = am5xy.AxisRendererY.new(root, {
+            minorGridEnabled: true
+          });
+          yRenderer.grid.template.set("visible", false);
+
+          var yAxis = chart.yAxes.push(
+            am5xy.CategoryAxis.new(root, {
+              categoryField: "studentId",
+              renderer: yRenderer,
+              paddingRight: 40
+            })
+          );
+
+          var xRenderer = am5xy.AxisRendererX.new(root, {
+            minGridDistance: 80,
+            minorGridEnabled: true
+          });
+
+          var xAxis = chart.xAxes.push(
+            am5xy.ValueAxis.new(root, {
+              min: 0,
+              renderer: xRenderer
+            })
+          );
+
+          // Add series
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/series/
+          var series = chart.series.push(
+            am5xy.ColumnSeries.new(root, {
+              name: "income",
+              xAxis: xAxis,
+              yAxis: yAxis,
+              valueXField: "average",
+              categoryYField: "studentId",
+              sequencedInterpolation: true,
+              calculateAggregates: true,
+              maskBullets: false,
+              tooltip: am5.Tooltip.new(root, {
+                dy: -30,
+                pointerOrientation: "vertical",
+                labelText: "{valueX}"
+              })
+            })
+          );
+
+          series.columns.template.setAll({
+            strokeOpacity: 0,
+            cornerRadiusBR: 10,
+            cornerRadiusTR: 10,
+            cornerRadiusBL: 10,
+            cornerRadiusTL: 10,
+            maxHeight: 50,
+            fillOpacity: 0.8
+          });
+
+          var currentlyHovered;
+
+          series.columns.template.events.on("pointerover", function (e) {
+            handleHover(e.target.dataItem);
+          });
+
+          series.columns.template.events.on("pointerout", function (e) {
+            handleOut();
+          });
+
+          function handleHover(dataItem) {
+            if (dataItem && currentlyHovered != dataItem) {
+              handleOut();
+              currentlyHovered = dataItem;
+              var bullet = dataItem.bullets[0];
+              bullet.animate({
+                key: "locationX",
+                to: 1,
+                duration: 600,
+                easing: am5.ease.out(am5.ease.cubic)
+              });
+            }
+          }
+
+          function handleOut() {
+            if (currentlyHovered) {
+              var bullet = currentlyHovered.bullets[0];
+              bullet.animate({
+                key: "locationX",
+                to: 0,
+                duration: 600,
+                easing: am5.ease.out(am5.ease.cubic)
+              });
+            }
+          }
+
+
+          var circleTemplate = am5.Template.new({});
+
+          series.bullets.push(function (root, series, dataItem) {
+            var bulletContainer = am5.Container.new(root, {});
+            var circle = bulletContainer.children.push(
+              am5.Circle.new(
+                root, {
+                  radius: 34
+                },
+                circleTemplate
+              )
+            );
+
+            var maskCircle = bulletContainer.children.push(
+              am5.Circle.new(root, {
+                radius: 27
+              })
+            );
+
+            // only containers can be masked, so we add image to another container
+            var imageContainer = bulletContainer.children.push(
+              am5.Container.new(root, {
+                mask: maskCircle
+              })
+            );
+
+            // not working
+            var image = imageContainer.children.push(
+              am5.Picture.new(root, {
+                templateField: "pictureSettings",
+                centerX: am5.p50,
+                centerY: am5.p50,
+                width: 60,
+                height: 60
+              })
+            );
+
+            return am5.Bullet.new(root, {
+              locationX: 0,
+              sprite: bulletContainer
+            });
+          });
+
+          // heatrule
+          series.set("heatRules", [{
+              dataField: "valueX",
+              min: am5.color(0xe5dc36),
+              max: am5.color(0x5faa46),
+              target: series.columns.template,
+              key: "fill"
+            },
+            {
+              dataField: "valueX",
+              min: am5.color(0xe5dc36),
+              max: am5.color(0x5faa46),
+              target: circleTemplate,
+              key: "fill"
+            }
+          ]);
+
+          series.data.setAll(data);
+          yAxis.data.setAll(data);
+
+          var cursor = chart.set("cursor", am5xy.XYCursor.new(root, {}));
+          cursor.lineX.set("visible", false);
+          cursor.lineY.set("visible", false);
+
+          cursor.events.on("cursormoved", function () {
+            var dataItem = series.get("tooltip").dataItem;
+            if (dataItem) {
+              handleHover(dataItem)
+            } else {
+              handleOut();
+            }
+          })
+
+          // Make stuff animate on load
+          // https://www.amcharts.com/docs/v5/concepts/animations/
+          series.appear();
+          chart.appear(1000, 100);
+
+        }); // end am5.ready()
+      </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <br><br><br>
+      <!-- 第三个图表 -->
+      <!-- Attempt per students-->
+      <h3 style="text-align: center; color:rgb(20, 20, 49)">Attempt per Students</h3>
+      <div id="chartdiv3"></div>
+
+      <!-- Styles -->
+      <style>
+        #chartdiv3 {
+          width: 100%;
+          height: 500px;
+        }
+      </style>
+
+      <!-- Resources -->
+      <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+      <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+      <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+
+      <!-- Chart code -->
+      <script>
+        am5.ready(function () {
+
+          // Create root element
+          // https://www.amcharts.com/docs/v5/getting-started/#Root_element
+          var root = am5.Root.new("chartdiv3");
+
+
+          // Set themes
+          // https://www.amcharts.com/docs/v5/concepts/themes/
+          root.setThemes([
+            am5themes_Animated.new(root)
+          ]);
+
+
+          // Create chart
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/
+          var chart = root.container.children.push(am5xy.XYChart.new(root, {
+            panX: false,
+            panY: false,
+            wheelX: "none",
+            wheelY: "none",
+            paddingLeft: 0
+          }));
+
+          // We don't want zoom-out button to appear while animating, so we hide it
+          chart.zoomOutButton.set("forceHidden", true);
+
+
+          // Create axes
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/axes/
+          var yRenderer = am5xy.AxisRendererY.new(root, {
+            minGridDistance: 30,
+            minorGridEnabled: true
+          });
+
+          yRenderer.grid.template.set("location", 1);
+
+          var yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, {
+            maxDeviation: 0,
+            categoryField: "studentId",
+            renderer: yRenderer,
+            tooltip: am5.Tooltip.new(root, {
+              themeTags: ["axis"]
+            })
+          }));
+
+          var xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, {
+            maxDeviation: 0,
+            min: 0,
+            numberFormatter: am5.NumberFormatter.new(root, {
+              "numberFormat": "#,###a"
+            }),
+            extraMax: 0.1,
+            renderer: am5xy.AxisRendererX.new(root, {
+              strokeOpacity: 0.1,
+              minGridDistance: 80
+
+            })
+          }));
+
+
+          // Add series
+          // https://www.amcharts.com/docs/v5/charts/xy-chart/series/
+          var series = chart.series.push(am5xy.ColumnSeries.new(root, {
+            name: "Series 1",
+            xAxis: xAxis,
+            yAxis: yAxis,
+            valueXField: "attempts",
+            categoryYField: "studentId",
+            tooltip: am5.Tooltip.new(root, {
+              pointerOrientation: "left",
+              labelText: "{valueX}"
+            })
+          }));
+
+
+          // Rounded corners for columns
+          series.columns.template.setAll({
+            cornerRadiusTR: 5,
+            cornerRadiusBR: 5,
+            strokeOpacity: 0
+          });
+
+          // Make each column to be of a different color
+          series.columns.template.adapters.add("fill", function (fill, target) {
+            return chart.get("colors").getIndex(series.columns.indexOf(target));
+          });
+
+          series.columns.template.adapters.add("stroke", function (stroke, target) {
+            return chart.get("colors").getIndex(series.columns.indexOf(target));
+          });
+
+
+
+          var acc = [];
+
+          var attemptsByStudent = attempts.reduce((acc, attempt) => {
+            const studentId = attempt.studentId || 'Unknown';
+            acc[studentId] = (acc[studentId] || 0) + 1;
+            return acc;
+          }, {});
+
+          var studentAttemptsArray = Object.keys(attemptsByStudent).map(studentId => ({
+            studentId,
+            attempts: attemptsByStudent[studentId]
+          }));
+
+          var data = studentAttemptsArray;
+
+          yAxis.data.setAll(data);
+          series.data.setAll(data);
+          sortCategoryAxis();
+
+          // Get series item by category
+          function getSeriesItem(category) {
+            for (var i = 0; i < series.dataItems.length; i++) {
+              var dataItem = series.dataItems[i];
+              if (dataItem.get("categoryY") == category) {
+                return dataItem;
+              }
+            }
+          }
+
+          chart.set("cursor", am5xy.XYCursor.new(root, {
+            behavior: "none",
+            xAxis: xAxis,
+            yAxis: yAxis
+          }));
+
+
+          // Axis sorting
+          function sortCategoryAxis() {
+
+            // Sort by value
+            series.dataItems.sort(function (x, y) {
+              return x.get("valueX") - y.get("valueX"); // descending
+              //return y.get("valueY") - x.get("valueX"); // ascending
+            })
+
+            // Go through each axis item
+            am5.array.each(yAxis.dataItems, function (dataItem) {
+              // get corresponding series item
+              var seriesDataItem = getSeriesItem(dataItem.get("category"));
+
+              if (seriesDataItem) {
+                // get index of series data item
+                var index = series.dataItems.indexOf(seriesDataItem);
+                // calculate delta position
+                var deltaPosition = (index - dataItem.get("index", 0)) / series.dataItems.length;
+                // set index to be the same as series data item index
+                dataItem.set("index", index);
+                // set deltaPosition instanlty
+                dataItem.set("deltaPosition", -deltaPosition);
+                // animate delta position to 0
+                dataItem.animate({
+                  key: "deltaPosition",
+                  to: 0,
+                  duration: 1000,
+                  easing: am5.ease.out(am5.ease.cubic)
+                })
+              }
+            });
+
+            // Sort axis items by index.
+            // This changes the order instantly, but as deltaPosition is set,
+            // they keep in the same places and then animate to true positions.
+            yAxis.dataItems.sort(function (x, y) {
+              return x.get("index") - y.get("index");
+            });
+          }
+
+
+          // update data with random values each 1.5 sec
+          setInterval(function () {
+            updateData();
+          }, 1500)
+
+          // function updateData() {
+          //   am5.array.each(series.dataItems, function (dataItem) {
+          //     var value = dataItem.get("valueX") + Math.round(Math.random() * 1000000000 - 500000000);
+          //     if (value < 0) {
+          //       value = 500000000;
+          //     }
+          //     // both valueY and workingValueY should be changed, we only animate workingValueY
+          //     dataItem.set("valueX", value);
+          //     dataItem.animate({
+          //       key: "valueXWorking",
+          //       to: value,
+          //       duration: 600,
+          //       easing: am5.ease.out(am5.ease.cubic)
+          //     });
+          //   })
+
+          //   // sortCategoryAxis();
+          // }
+
+
+          // Make stuff animate on load
+          // https://www.amcharts.com/docs/v5/concepts/animations/
+          series.appear(1000);
+          chart.appear(1000, 100);
+
+        }); // end am5.ready()
+      </script>
+
+
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <br><br><br>
+      <!-- 第四个图表
+      // score over time (line graph)
+      <h3 style="text-align: center; color:rgb(20, 20, 49)">Score Over Time</h3>
+      <div id="chartdiv4"></div>
+      <style>
+        #chartdiv4 {
+          width: 100%;
+          height: 500px;
+        }
+      </style>
+
+      // Chart code
+      <script>
+        am5.ready(function () {
+          // 你已有的 attempt 数据
+          var data = attempts;
+
+          var root = am5.Root.new("chartdiv4");
+
+          const myTheme = am5.Theme.new(root);
+          myTheme.rule("AxisLabel", ["minor"]).setAll({
+            dy: 1
+          });
+          myTheme.rule("Grid", ["minor"]).setAll({
+            strokeOpacity: 0.08
+          });
+
+          root.setThemes([
+            am5themes_Animated.new(root),
+            myTheme
+          ]);
+
+          var chart = root.container.children.push(am5xy.XYChart.new(root, {
+            panX: false,
+            panY: false,
+            wheelX: "panX",
+            wheelY: "zoomX",
+            paddingLeft: 0
+          }));
+
+          var cursor = chart.set("cursor", am5xy.XYCursor.new(root, {
+            behavior: "zoomX"
+          }));
+          cursor.lineY.set("visible", false);
+
+          var xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
+            maxDeviation: 0,
+            baseInterval: {
+              timeUnit: "millisecond",
+              count: 1
+            },
+            renderer: am5xy.AxisRendererX.new(root, {
+              minorGridEnabled: true,
+              minGridDistance: 100,
+              minorLabelsEnabled: true
+            }),
+            tooltip: am5.Tooltip.new(root, {})
+          }));
+
+          xAxis.set("minorDateFormats", {
+            millisecond: "hh:mm",
+            second: "hh:mm",
+            minute: "hh:mm",
+            hour: "hh:mm",
+            day: "dd",
+            month: "MM"
+          });
+
+          var yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+            renderer: am5xy.AxisRendererY.new(root, {})
+          }));
+
+          var series = chart.series.push(am5xy.LineSeries.new(root, {
+            name: "Score",
+            xAxis: xAxis,
+            yAxis: yAxis,
+            valueYField: "score",
+            valueXField: "timestamp",
+            tooltip: am5.Tooltip.new(root, {
+              labelText: "{valueY}"
+            })
+          }));
+
+          series.bullets.push(function () {
+            return am5.Bullet.new(root, {
+              sprite: am5.Circle.new(root, {
+                radius: 5,
+                fill: series.get("fill")
+              })
+            });
+          });
+
+          chart.set("scrollbarX", am5.Scrollbar.new(root, {
+            orientation: "horizontal"
+          }));
+
+          series.data.setAll(data);
+          series.appear(1000);
+          chart.appear(1000, 100);
+        });
+      </script> -->
+
+
+
+
+
+
+
+
+
+
+
+
+   
+
+
+
+
+
+
+
+
+
+
+    
+
+<!-- geaph 4/5: d3.js -->
+<h4 class="mt-4">Attempts Per Day (Bubble Chart)</h4>
+<div id="attempts-per-day"></div>
+<!-- graph 4/5: d3.js - Attempts Per Day Chart -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  fetch("/stats/stats/data")
+    .then(res => res.json())
+    .then(data => {
+      const parsedData = Object.entries(data.attemptsPerDay).map(([dateStr, count]) => ({
+        date: new Date(dateStr),
+        count: +count
+      }));
+      drawAttemptsChart(parsedData);
+    })
+    .catch(err => console.error("Error loading attempts per day:", err));
+  
+  function drawAttemptsChart(data) {
+    const margin = { top: 30, right: 30, bottom: 60, left: 50 };
+    const width = 800 - margin.left - margin.right;
+    const height = 400 - margin.top - margin.bottom;
+
+    d3.select("#attempts-per-day").html(""); // clear previous chart
+
+    const svg = d3.select("#attempts-per-day")
+      .append("svg")
+      .attr("width", width + margin.left + margin.right)
+      .attr("height", height + margin.top + margin.bottom)
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const dateExtent = d3.extent(data, d => d.date);
+    const x = d3.scaleTime()
+      .domain([
+        d3.timeDay.offset(dateExtent[0], -1), // pad 1 day before
+        d3.timeDay.offset(dateExtent[1], 1)   // pad 1 day after
+      ])
+      .range([0, width]);
+
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(data, d => d.count) + 5])  // Add vertical padding
+      .range([height, 0]);
+
+    const radius = d3.scaleSqrt()
+      .domain([0, d3.max(data, d => d.count)])
+      .range([4, 20]);
+
+    svg.append("g")
+      .attr("transform", `translate(0,${height})`)
+      .call(d3.axisBottom(x).tickFormat(d3.timeFormat('%Y-%m-%d')))
+      .selectAll("text")
+      .attr("transform", "rotate(-45)")
+      .style("text-anchor", "end");
+
+    svg.append("g").call(d3.axisLeft(y));
+
+    const tooltip = d3.select("#bubble-tooltip");
+    svg.selectAll("circle")
+      .data(data)
+      .enter()
+      .append("circle")
+      .attr("cx", d => x(d.date))
+      .attr("cy", d => y(d.count))
+      .attr("r", d => radius(d.count))
+      .attr("fill", "#007bff")
+      .attr("opacity", 0.7)
+      .attr("stroke", "#003f7f")
+      .attr("stroke-width", 1)
+      .on("mouseover", function (event, d) {
+        tooltip.transition().duration(150).style("opacity", 1);
+        tooltip.html(`<strong>${d3.timeFormat('%Y-%m-%d')(d.date)}</strong><br>${d.count} attempts`)
+          .style("left", `${event.pageX + 10}px`)
+          .style("top", `${event.pageY - 28}px`);
+      })
+      .on("mouseout", function () {
+        tooltip.transition().duration(200).style("opacity", 0);
+      });
+  }
+});
+</script>
+
+<div id="bubble-tooltip" style="position: absolute; opacity: 0; background: white; border: 1px solid #ccc; padding: 6px 10px; border-radius: 4px; font-size: 0.9rem; pointer-events: none;"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <!-- button -->
+      <div class="row">
+        <div class="col-12">
+          <!-- card -->
+          <div class="card mb-4">
+            <a href="/" class="btn btn-outline-danger ms-2">Back to Start</a>
+          </div>
+        </div>
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <!-- Scroll top -->
+      <div class="btn-scroll-top">
+        <svg class="progress-square svg-content" width="100%" height="100%" viewBox="0 0 40 40">
+          <path
+            d="M8 1H32C35.866 1 39 4.13401 39 8V32C39 35.866 35.866 39 32 39H8C4.13401 39 1 35.866 1 32V8C1 4.13401 4.13401 1 8 1Z" />
+        </svg>
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <!-- Scripts -->
+      <!-- Libs JS -->
+      <script src="/assets2/libs/@popperjs/core/dist/umd/popper.min.js"></script>
+      <script src="/assets2/libs/bootstrap/dist/js/bootstrap.min.js"></script>
+      <script src="/assets2/libs/simplebar/dist/simplebar.min.js"></script>
+
+      <!-- Theme JS -->
+      <script src="/assets2/js/theme.min.js"></script>
+
+
+      <script src="/assets2/libs/choices.js/public/assets/scripts/choices.min.js"></script>
+      <script src="/assets2/js/vendors/choice.js"></script>
+      <script src="/assets2/js/vendors/validation.js"></script>
+      <script src="/assets2/js/vendors/navbar-nav.js"></script>
+
+
+      <!-- function2 -->
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
+      </script>
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="/javascripts/quiz.js"></script>
+
+
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
+      </script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    </div>
+  </div>
+</body>
+
+</html>

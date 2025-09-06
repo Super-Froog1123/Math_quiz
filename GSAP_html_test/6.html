@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GSAP Right Triangle</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.1/gsap.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f9f9f9;
+    }
+    svg {
+      border: 1px solid #ccc;
+      background: white;
+      width: 80vw;  /* Adjust width based on viewport size */
+      height: 80vh; /* Adjust height based on viewport size */
+    }
+  </style>
+</head>
+<body>
+  <svg id="triangle">
+    <polygon id="tri" points="0,0 0,0 0,0" fill="rgba(0,150,255,0.3)" stroke="blue" stroke-width="2"/>
+    <!-- Optionally show side labels -->
+  </svg>
+
+  <script>
+    // Function to adjust the triangle based on window size
+    function adjustTriangle() {
+      const width = window.innerWidth * 0.6;  // 60% of viewport width
+      const height = window.innerHeight * 0.6; // 60% of viewport height
+
+      // Base values for triangle sides
+      const baseLength = 0.8 * width;  // 80% of the width of the container
+      const heightRatio = 0.5; // Height ratio relative to base length (for a 30°-60°-90° triangle)
+      
+      const oppo = heightRatio * baseLength; // Opposite side
+      const adj = baseLength; // Adjacent side
+
+      const p1 = { x: 50, y: height - 50 }; // right angle point (origin)
+      const p2 = { x: p1.x + adj, y: p1.y }; // adjacent side
+      const p3 = { x: p1.x, y: p1.y - oppo }; // opposite side
+
+      const triangle = document.getElementById("tri");
+      gsap.to(triangle, {
+        duration: 2,
+        attr: {
+          points: `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`
+        },
+        ease: "power2.out"
+      });
+
+      // Animate labels
+      gsap.to("#label-hyp", { duration: 2, x: p2.x - 50, y: p1.y - 20 });
+      gsap.to("#label-oppo", { duration: 2, x: p1.x - 40, y: p1.y - oppo / 2 });
+      gsap.to("#label-adj", { duration: 2, x: p1.x + adj / 2, y: p1.y + 20 });
+    }
+
+    // Adjust the triangle on page load and when window is resized
+    window.addEventListener('resize', adjustTriangle);
+    adjustTriangle();  // Initial adjustment
+  </script>
+</body>
+</html>

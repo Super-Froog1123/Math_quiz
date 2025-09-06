@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Function Plot Example</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/function-plot/1.22.1/function-plot.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+    }
+
+    #root {
+      width: 60vw;  /* Adjust width based on viewport size */
+      height: 60vh; /* Increased height to 60% of viewport height */
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    functionPlot({
+      target: "#root",
+      width: window.innerWidth * 0.6,  // Dynamically calculate width
+      height: window.innerHeight * 0.6, // Dynamically calculate height (60% of the viewport)
+      xAxis: { domain: [0, 5], label: "x" },
+      yAxis: { domain: [-5, 10], label: "y" },
+      grid: true,
+      data: [
+        {
+          fn: "x^2 - 5x + 6",
+          sampler: "builtIn",
+          graphType: "polyline",
+          color: "blue"
+        }
+      ]
+    });
+
+    // Optional: Adjust the plot size on window resize
+    window.addEventListener("resize", function() {
+      functionPlot({
+        target: "#root",
+        width: window.innerWidth * 0.6,
+        height: window.innerHeight * 0.6, // Adjust to 60% height on resize
+        xAxis: { domain: [0, 5], label: "x" },
+        yAxis: { domain: [-5, 10], label: "y" },
+        grid: true,
+        data: [
+          {
+            fn: "x^2 - 5x + 6",
+            sampler: "builtIn",
+            graphType: "polyline",
+            color: "blue"
+          }
+        ]
+      });
+    });
+  </script>
+</body>
+</html>

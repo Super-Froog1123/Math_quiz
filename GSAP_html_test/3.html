@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GSAP Rectangle</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.1/gsap.min.js"></script>
+  <style>
+    .rectangle {
+      width: 0;    /* Start with width 0 */
+      height: 0;   /* Start with height 0 */
+      background-color: #3498db;  /* Blue color */
+      position: absolute;
+      top: 50px;
+      left: 50px;
+    }
+  </style>
+</head>
+<body>
+  <div class="rectangle"></div>
+  <script>
+    // Use GSAP to animate both the width and height of the rectangle
+    gsap.to(".rectangle", {
+      duration: 3,        // Duration of the animation
+      width: 189,         // Final width (5 cm in pixels)
+      height: 113,        // Final height (3 cm in pixels)
+      ease: "power1.inOut" // Easing function for smooth animation
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Plot log₂(x)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/function-plot/1.22.1/function-plot.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+    }
+
+    #root {
+      width: 800px;
+      height: 500px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    functionPlot({
+      target: '#root',
+      width: 800,
+      height: 500,
+      xAxis: { domain: [0.1, 10], label: 'x' },
+      yAxis: { domain: [-4, 4], label: 'y' },
+      grid: true,
+      data: [
+        {
+          fn: 'log(x)/log(2)',  // log₂(x) = log(x) / log(2)
+          graphType: 'polyline',
+          color: 'green'
+        }
+      ]
+    });
+  </script>
+</body>
+</html>
